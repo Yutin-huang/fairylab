@@ -4,6 +4,12 @@ let particles = [], ice = [], stars = [];
 let particleCount = 10000, scatter = 0;
 let iceLife = 20, iceSize = 1.1, iceCount = 5;
 let time = 0, pointerX = 0;
+let breathDuration = 4, starIntensity = 0.45, smallStarIntensity = 0.60;
+function musicBreath(phase = 0) {
+  const audio = document.getElementById('audio');
+  const t = audio ? audio.currentTime : 0;
+  return (1 - Math.cos(2 * Math.PI * t / breathDuration + phase)) / 2;
+}
 let bg, starLayer, typeLayer;
 let sprites = [], reflection = [];
 const LUT = 2048;
@@ -63,7 +69,20 @@ function draw() {
   }
   ice = ice.filter(z => z.age < z.life);
   drawParticles(dt, active);
+  const pulse = musicBreath();
+  push();
+  tint(255, 255 * (1 - starIntensity + starIntensity * pulse));
   image(starLayer, 0, 0);
+  pop();
+  const ctx = drawingContext;
+  ctx.save();
+  const radius = 65 + 65 * starIntensity * pulse;
+  const halo = ctx.createRadialGradient(270, 126, 0, 270, 126, radius);
+  halo.addColorStop(0, `rgba(255,231,195,${starIntensity * pulse * 0.5})`);
+  halo.addColorStop(1, 'rgba(255,231,195,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(270-radius, 126-radius, radius*2, radius*2);
+  ctx.restore();
   drawStars();
   image(typeLayer, 0, 0);
 }
@@ -275,7 +294,7 @@ function drawStars() {
   ctx.save();
   ctx.fillStyle = "#E6EEFF";
   for (let p of stars) {
-    ctx.globalAlpha = 0.12 + 0.12 * Math.sin(time * 0.7 + p.phase);
+    ctx.globalAlpha = 0.10 + 0.30 * (1 - smallStarIntensity + smallStarIntensity * musicBreath(p.phase));
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.size / 2, 0, Math.PI * 2);
     ctx.fill();
